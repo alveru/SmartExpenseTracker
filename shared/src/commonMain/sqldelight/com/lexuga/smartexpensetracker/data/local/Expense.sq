@@ -1,0 +1,24 @@
+
+CREATE TABLE ExpenseEntity (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    description TEXT NOT NULL,
+    amount REAL NOT NULL,
+    currency TEXT NOT NULL,
+    category TEXT NOT NULL,
+    dateInMillis INTEGER NOT NULL,
+    dateLabel TEXT NOT NULL
+);
+
+selectAll:
+SELECT * FROM ExpenseEntity ORDER BY id DESC;
+
+getExpensesByRange:
+SELECT * FROM ExpenseEntity
+WHERE dateInMillis >= :startMillis AND dateInMillis < :endExclusiveMillis ORDER BY dateInMillis DESC;
+
+insertExpense:
+INSERT INTO ExpenseEntity(description, amount, currency, category, dateInMillis, dateLabel)
+VALUES (?, ?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM ExpenseEntity WHERE id = ?;

@@ -1,0 +1,16 @@
+package com.lexuga.smartexpensetracker
+
+import android.os.Build
+import android.util.Log
+
+class AndroidPlatform : Platform {
+    override val name: String = "Android ${Build.VERSION.SDK_INT}"
+}
+
+actual fun getPlatform(): Platform = AndroidPlatform()
+
+actual fun Logger(text: String) {
+    Log.d("Android Logger", "---> [Android Logger] : $text")
+}
+
+actual fun getCurrentDateInMillis(): Long = System.currentTimeMillis()
