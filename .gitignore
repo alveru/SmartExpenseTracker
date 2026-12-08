@@ -17,3 +17,11 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# secrets & signing
+*.jks
+*.keystore
+.env
+
+# other IDEs
+.fleet/

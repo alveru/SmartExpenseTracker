@@ -1,0 +1,7 @@
+# Copy this file to `local.properties` (which is git-ignored) and fill in your key.
+# Android Studio adds `sdk.dir` to local.properties automatically.
+#
+# Get a key at https://aistudio.google.com/apikey
+# NOTE: this key is compiled into the app. Use a restricted, low-quota key for local
+# development only. See "Known limitations" in the README.
+GEMINI_API_KEY=your-gemini-api-key
