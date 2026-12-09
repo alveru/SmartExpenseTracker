@@ -122,7 +122,7 @@ val generateSecretsTask = tasks.register("generateSecrets") {
     val outputDir = layout.buildDirectory.dir("generated/secrets/kotlin")
     val propsFile = rootProject.file("local.properties")
     val exists = propsFile.exists()
-    inputs.file(propsFile)
+    inputs.files(propsFile)
     outputs.dir(outputDir)
     doLast {
 
