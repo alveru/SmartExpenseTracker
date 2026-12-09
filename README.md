@@ -1,5 +1,7 @@
 # SmartExpenseTracker
 
+![CI](https://github.com/alveru/SmartExpenseTracker/actions/workflows/android-ci.yml/badge.svg)
+
 A Kotlin Multiplatform (Android + iOS) expense tracker you talk to. Type things like
 *"I spent 35 on gas and 14 on food yesterday"* or *"how much did I spend on food last month?"*
 and a Gemini-powered agent logs the expenses or answers from your own data.
