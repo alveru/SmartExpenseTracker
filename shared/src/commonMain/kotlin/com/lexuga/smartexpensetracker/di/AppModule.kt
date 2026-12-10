@@ -18,7 +18,7 @@ expect val platformModule: Module
 val sharedModule = module {
     single { ExpenseDatabase(get<DatabaseDriverFactory>().createDriver()) }
     single<ExpenseRepository> { SqlDelightExpenseRepository(get()) }
-    single { ExpenseAgentService(get()) }
+    single { ExpenseAgentService(get(), get()) }
     viewModelOf(::ExpenseViewModel)
 }
 
@@ -26,7 +26,7 @@ fun initKoin(config: KoinAppDeclaration? = null) {
     if (KoinPlatformTools.defaultContext().getOrNull() == null) {
         startKoin {
             config?.invoke(this)
-            modules(platformModule, sharedModule)
+            modules(platformModule, sharedModule, networkModule)
         }
     }
 }

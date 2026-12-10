@@ -10,6 +10,7 @@ import com.lexuga.smartexpensetracker.domain.util.parseIsoDate
 import com.lexuga.smartexpensetracker.domain.util.startOfDayMillis
 import com.lexuga.smartexpensetracker.domain.util.startOfNextDayMillis
 import com.lexuga.smartexpensetracker.domain.util.toLocalDate
+import com.lexuga.smartexpensetracker.getBaseUrl
 import com.lexuga.smartexpensetracker.getCurrentDateInMillis
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -46,18 +47,16 @@ sealed interface ExpenseAgentResult {
 }
 
 class ExpenseAgentService(
-    private val repository: ExpenseRepository
+    private val httpClient: HttpClient,
+    private val repository: ExpenseRepository,
+    private val apiKey: String = Secrets.GEMINI_API_KEY,
+    private val baseUrl: String = getBaseUrl(),
+    private val clock: Clock = Clock.System,
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault()
 ) {
-
-    val apiKey = Secrets.GEMINI_API_KEY
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val client = HttpClient {
-        install(ContentNegotiation) {
-            json(json)
-        }
-    }
 
     private val model = "gemini-3.5-flash-lite"
 
@@ -156,11 +155,11 @@ class ExpenseAgentService(
             return ExpenseAgentResult.TextAnswer("⚠️ Configure GEMINI_API_KEY in local.properties to activate AI agent.")
         }
 
-        val tz = TimeZone.currentSystemDefault()
-        val today = Clock.System.todayIn(tz)
+        val tz = timeZone
+        val today = clock.todayIn(tz)
         val system = systemInstruction(today, tz)
 
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+        val url = "$baseUrl$model:generateContent"
         val userContent = buildJsonObject {
             put("role", "user")
             put("parts", buildJsonArray {
@@ -343,8 +342,8 @@ class ExpenseAgentService(
         }
 
 
-        val response = client.post(url) {
-            header("x-goog-api-key", Secrets.GEMINI_API_KEY)
+        val response = httpClient.post(url) {
+            header("x-goog-api-key", apiKey)
             contentType(ContentType.Application.Json)
             setBody(payload)
         }

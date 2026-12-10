@@ -14,3 +14,4 @@ actual fun Logger(text: String) {
 }
 
 actual fun getCurrentDateInMillis(): Long = System.currentTimeMillis()
+actual fun getBaseUrl() : String = "https://generativelanguage.googleapis.com/v1beta/models/"
