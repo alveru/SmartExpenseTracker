@@ -10,7 +10,11 @@ class AndroidPlatform : Platform {
 actual fun getPlatform(): Platform = AndroidPlatform()
 
 actual fun Logger(text: String) {
-    Log.d("Android Logger", "---> [Android Logger] : $text")
+    try {
+        Log.d("Android Logger", "---> [Android Logger] : $text")
+    } catch(e: Exception) {
+        println("---> [Android Logger] (JVM) : $text")
+    }
 }
 
 actual fun getCurrentDateInMillis(): Long = System.currentTimeMillis()
