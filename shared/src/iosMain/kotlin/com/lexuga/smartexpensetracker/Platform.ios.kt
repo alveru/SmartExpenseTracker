@@ -16,3 +16,5 @@ actual fun Logger(text: String) {
 actual fun getCurrentDateInMillis(): Long {
     return (NSDate().timeIntervalSince1970 * 1000).toLong()
 }
+
+actual fun getBaseUrl(): String = "https://generativelanguage.googleapis.com/v1beta/models/"
