@@ -205,8 +205,8 @@ class ExpenseAgentService(
                     val date = if(rawDate.isNullOrBlank()) today else parseIsoDate(rawDate)
 
                     when {
-                        amount <= 0 -> statusJson("Not logged: amount must be greater that 0")
-                        date == null -> statusJson("Not logged: 'rawDate' is not a valid 'YYYY-MM-DD' date.")
+                        amount <= 0 -> statusJson("Not logged: amount must be greater than 0")
+                        date == null -> statusJson("Not logged: '$rawDate' is not a valid 'YYYY-MM-DD' date.")
                         else -> {
                             repository.addExpense(
                                 Expense(
