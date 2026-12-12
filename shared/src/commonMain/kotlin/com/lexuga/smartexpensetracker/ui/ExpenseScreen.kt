@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -17,12 +19,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButtonDefaults.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,10 +36,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.lexuga.smartexpensetracker.domain.model.Expense
 import com.lexuga.smartexpensetracker.domain.model.ExpenseUiState
+import com.lexuga.smartexpensetracker.ui.components.ScannedItemsDialog
+import com.lexuga.smartexpensetracker.utils.formatCurrency
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -48,9 +57,27 @@ fun ExpenseApp() {
             onSendPrompt = viewModel::sendPrompt,
             onRequestDelete = viewModel::requestDeleteExpense,
             onConfirmDelete = viewModel::confirmDeleteExpense,
-            onCancelDelete = viewModel::cancelDeleteExpense
+            onCancelDelete = viewModel::cancelDeleteExpense,
+            onImageSelected = viewModel::processImage,
+            onConfirmScannedItems = viewModel::onConfirmScannedItems,
+            onDismissScannedItems = viewModel::onDismissScannedItems
         )
     }
+}
+
+@Composable
+@Preview
+fun Preview() {
+    ExpenseScreen(
+        state = ExpenseUiState(),
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {}
+    )
 }
 
 @Composable
@@ -59,8 +86,12 @@ fun ExpenseScreen(
     onSendPrompt: (String) -> Unit,
     onRequestDelete: (Expense) -> Unit,
     onConfirmDelete: () -> Unit,
-    onCancelDelete: () -> Unit
+    onCancelDelete: () -> Unit,
+    onImageSelected: (ByteArray) -> Unit,
+    onConfirmScannedItems: (List<Expense>) -> Unit,
+    onDismissScannedItems: () -> Unit
 ) {
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     var input by remember { mutableStateOf("") }
     val samplePrompt = listOf(
         "I spent 35 on gas today",
@@ -92,9 +123,21 @@ fun ExpenseScreen(
     }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text("KMP Smart Expense Agent") }
+                title = {
+
+                    Column {
+                        Text("KMP Smart Expense Agent")
+
+                        ReceiptAttachmentButtons(
+                            isLoading = state.isLoading,
+                            onImageSelected = onImageSelected
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior
             )
         }
     ) { padding ->
@@ -126,7 +169,7 @@ fun ExpenseScreen(
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = "${state.totalSpent} USD",
+                        text = "${state.totalSpent.formatCurrency()} USD",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -260,6 +303,63 @@ fun ExpenseScreen(
                 }
             }
         }
+
+        state.scannedImageReview?.let { scannedImageReview ->
+            ScannedItemsDialog(
+                review = scannedImageReview,
+                onConfirm = onConfirmScannedItems,
+                onDismiss = onDismissScannedItems
+            )
+        }
+    }
+}
+
+enum class ImageSource {
+    CAMERA,
+    GALLERY
+}
+
+interface MediaPickerLauncher {
+    fun launch(source: ImageSource)
+}
+
+@Composable
+expect fun rememberMediaPickerLauncher(
+    maxDimension: Int = 1280,
+    compressionQuality: Int = 80,
+    onResult: (ByteArray?) -> Unit
+): MediaPickerLauncher
+
+@Composable
+fun ReceiptAttachmentButtons(
+    isLoading: Boolean,
+    onImageSelected: (ByteArray) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val mediaPicker = rememberMediaPickerLauncher { bytes ->
+        if (bytes != null) {
+            onImageSelected(bytes)
+        }
     }
 
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OutlinedButton(
+            onClick = { mediaPicker.launch(ImageSource.CAMERA) },
+            enabled = !isLoading,
+            modifier = Modifier.weight(1f)
+        ) {
+            Text("📷 Camera")
+        }
+
+        OutlinedButton(
+            onClick = { mediaPicker.launch(ImageSource.GALLERY) },
+            enabled = !isLoading,
+            modifier = Modifier.weight(1f)
+        ) {
+            Text("🖼️ Gallery")
+        }
+    }
 }
