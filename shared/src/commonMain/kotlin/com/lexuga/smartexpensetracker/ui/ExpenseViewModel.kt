@@ -1,12 +1,12 @@
 package com.lexuga.smartexpensetracker.ui
 
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lexuga.smartexpensetracker.data.ai.ExpenseAgentResult
 import com.lexuga.smartexpensetracker.data.ai.ExpenseAgentService
 import com.lexuga.smartexpensetracker.domain.model.Expense
 import com.lexuga.smartexpensetracker.domain.model.ExpenseUiState
+import com.lexuga.smartexpensetracker.domain.model.ScannedImageReview
 import com.lexuga.smartexpensetracker.domain.repository.ExpenseRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.exp
 
 class ExpenseViewModel(
     private val repository: ExpenseRepository,
@@ -55,7 +54,8 @@ class ExpenseViewModel(
                 .onSuccess { result ->
                     val replyText = when (result) {
                         is ExpenseAgentResult.ExpensesLogged -> "✅ Logged ${result.count} expenses(s)."
-                        is ExpenseAgentResult.TextAnswer -> result.message
+                        else -> (result as? ExpenseAgentResult.TextAnswer)?.message
+                            ?: "Error while communicating with Gemini."
                     }
                     _uiState.update { it.copy(isLoading = false, aiReply = replyText) }
                 }
@@ -64,10 +64,89 @@ class ExpenseViewModel(
                         it.copy(
                             isLoading = false,
                             aiReply = "",
-                            errorMessage = error.message ?: "Error while communicating with Gemini"
+                            errorMessage = error.message ?: "Error while communicating with Gemini."
                         )
                     }
                 }
+        }
+    }
+
+    fun processImage(image: ByteArray) {
+
+        viewModelScope.launch(Dispatchers.IO) {
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    aiReply = "Uploading image...",
+                    scannedImageReview = null,
+                    errorMessage = null
+                )
+            }
+
+            runCatching {
+                agent.processImage(image)
+            }.onSuccess { result ->
+                when (result) {
+                    is ExpenseAgentResult.ItemsDetectedFromImage -> {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                scannedImageReview = ScannedImageReview(
+                                    imageBytes = image,
+                                    items = result.items
+                                )
+                            )
+                        }
+                    }
+
+                    else -> _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            aiReply = (result as? ExpenseAgentResult.TextAnswer)?.message
+                                ?: "No items were detected in image."
+                        )
+                    }
+                }
+            }.onFailure {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        aiReply = "Error while communicating with Gemini."
+                    )
+                }
+            }
+        }
+    }
+
+    fun onConfirmScannedItems(items: List<Expense>) {
+        viewModelScope.launch(Dispatchers.IO) {
+
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    aiReply = "",
+                    scannedImageReview = null
+                )
+            }
+            items.forEach { expense ->
+                repository.addExpense(expense)
+            }
+
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    aiReply = "Added ${items.size} items from receipt."
+                )
+            }
+        }
+    }
+
+    fun onDismissScannedItems() {
+        _uiState.update {
+            it.copy(
+                scannedImageReview = null,
+                aiReply = "Ready."
+            )
         }
     }
 
